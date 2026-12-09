@@ -166,15 +166,22 @@ async function conReintentos<T>(nombre: string, operacion: (pool: Pool) => Promi
 }
 
 function mensajeDe(err: unknown) {
-  return err instanceof Error ? err.message : String(err);
+  const msg = err instanceof Error ? err.message : String(err);
+  // Supabase (plan gratuito) pausa el proyecto tras ~7 días sin actividad; el pooler
+  // responde entonces "tenant/user ... not found".
+  if (/tenant\/user .* not found/i.test(msg)) {
+    return "El proyecto de Supabase está pausado por inactividad. Reanúdelo en supabase.com (Resume project). Detalle: " + msg;
+  }
+  return msg;
 }
 
-// Prueba rápida de conexión para /api/salud.
+// Prueba rápida de conexión para /api/salud. Además, el cron diario de Vercel
+// (vercel.json) la llama para que Supabase vea actividad y no pause el proyecto.
 export async function probarConexion(): Promise<{ ok: true; ms: number } | { ok: false; error: string }> {
   if (!bdConfigurada()) return { ok: false, error: "La base de datos no está configurada." };
   const inicio = Date.now();
   try {
-    await conReintentos("probarConexion", (pool) => pool.query("SELECT 1"));
+    await conReintentos("probarConexion", (pool) => pool.query("SELECT count(*) FROM diagnosticos"));
     return { ok: true, ms: Date.now() - inicio };
   } catch (err) {
     return { ok: false, error: mensajeDe(err) };
