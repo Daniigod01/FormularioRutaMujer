@@ -65,11 +65,15 @@ export default function Home() {
     setError(null);
     try {
       const resultado = calcularResultadoCompleto(respuestas);
-      const res = await fetch("/api/enviar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ respuestas, resultado }),
-      });
+      const cuerpo = JSON.stringify({ respuestas, resultado });
+      const intentar = () =>
+        fetch("/api/enviar", { method: "POST", headers: { "Content-Type": "application/json" }, body: cuerpo });
+      let res = await intentar();
+      // 503 = el servidor confirmó que NO guardó nada: es seguro reintentar sin duplicar.
+      for (let i = 0; i < 2 && res.status === 503; i++) {
+        await new Promise((r) => setTimeout(r, 2000 * (i + 1)));
+        res = await intentar();
+      }
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) {
         throw new Error(
