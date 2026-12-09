@@ -1,3 +1,10 @@
 {
-  "crons": [{ "path": "/api/salud", "schedule": "17 13 * * *" }]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "mantener-bd-activa": {
+      "schedule": "17 13 * * *",
+      "path": "/api/salud",
+      "requestMethod": "GET"
+    }
+  }
 }
